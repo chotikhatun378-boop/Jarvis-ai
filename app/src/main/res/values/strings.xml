@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Jarvis AI</string>
+    <string name="accessibility_service_description">Allows Jarvis AI, only when you turn this on, to read visible screen text and perform system actions like Back, Home, Recents, Notifications, and Screen Lock.</string>
+    <string name="device_admin_label">Jarvis Screen Lock</string>
+    <string name="device_admin_description">Grants Jarvis AI permission to lock your screen immediately when you tap Lock Phone or say "Hey Jarvis, lock my phone". Does not collect credentials or bypass unlocking.</string>
+    <string name="notification_listener_label">Jarvis Notification Reader</string>
+    <string name="voice_channel_name">Jarvis Voice Listening</string>
+    <string name="alerts_channel_name">Jarvis Assistant Alerts</string>
+    <string name="capture_channel_name">Jarvis Screen Vision</string>
+    <string name="action_back">Back</string>
+    <string name="action_stop">Stop</string>
+</resources>

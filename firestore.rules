@@ -1,0 +1,110 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.role in ['user', 'model'] &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 8000 &&
+             data.source in ['chat', 'voice', 'camera', 'screen'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidReminder(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 200 &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 500)) &&
+             (!('dueLabel' in data) || (data.dueLabel is string && data.dueLabel.size() <= 80)) &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+             data.completed is bool &&
+             data.category in ['REMINDER', 'TASK'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidMemory(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.fact is string &&
+             data.fact.size() >= 1 &&
+             data.fact.size() <= 300 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/messages/{messageId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll(['userId', 'role', 'text', 'source', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'role', 'text', 'source', 'createdAt']) &&
+                       isValidMessage(incoming(), userId);
+      allow delete: if isOwner(userId) && isValidId(messageId);
+      allow update: if false;
+    }
+
+    match /users/{userId}/reminders/{reminderId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(reminderId);
+      allow create: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'priority', 'completed', 'category', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'note', 'dueLabel', 'priority', 'completed', 'category', 'createdAt', 'updatedAt']) &&
+                       isValidReminder(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(reminderId) &&
+                       isValidReminder(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'note', 'dueLabel', 'priority', 'completed', 'category', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(reminderId);
+    }
+
+    match /users/{userId}/memories/{memoryId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(memoryId);
+      allow create: if isOwner(userId) &&
+                       isValidId(memoryId) &&
+                       incoming().keys().hasAll(['userId', 'fact', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'fact', 'createdAt']) &&
+                       isValidMemory(incoming(), userId);
+      allow delete: if isOwner(userId) && isValidId(memoryId);
+      allow update: if false;
+    }
+  }
+}

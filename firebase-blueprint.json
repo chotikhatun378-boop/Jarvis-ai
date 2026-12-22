@@ -1,0 +1,59 @@
+{
+  "entities": {
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A user or assistant message saved only when conversation history consent is enabled.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "role": { "type": "string", "enum": ["user", "model"], "description": "Message sender role." },
+        "text": { "type": "string", "description": "Message body (1-8000 chars)." },
+        "source": { "type": "string", "enum": ["chat", "voice", "camera", "screen"], "description": "Originating Jarvis module." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "role", "text", "source", "createdAt"]
+    },
+    "ReminderItem": {
+      "title": "ReminderItem",
+      "description": "A smart reminder or daily task managed by Jarvis AI.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Reminder or task title (1-200 chars)." },
+        "note": { "type": "string", "description": "Optional details (0-500 chars)." },
+        "dueLabel": { "type": "string", "description": "Optional human-readable due date/time label (0-80 chars)." },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"], "description": "Task priority." },
+        "completed": { "type": "boolean", "description": "Whether the reminder/task is completed." },
+        "category": { "type": "string", "enum": ["REMINDER", "TASK"], "description": "Item category." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "title", "priority", "completed", "category", "createdAt", "updatedAt"]
+    },
+    "MemoryFact": {
+      "title": "MemoryFact",
+      "description": "An opt-in personal preference or fact remembered by Jarvis AI with user consent.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "fact": { "type": "string", "description": "Concise preference or fact (1-300 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "fact", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Per-user opted-in Jarvis conversation history."
+    },
+    "/users/{userId}/reminders/{reminderId}": {
+      "schema": { "$ref": "#/entities/ReminderItem" },
+      "description": "Per-user smart reminders and daily tasks."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryFact" },
+      "description": "Per-user opted-in personal memory facts."
+    }
+  }
+}
